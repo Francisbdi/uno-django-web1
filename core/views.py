@@ -6,6 +6,7 @@ from django.views.decorators.http import require_GET, require_POST
 
 from .models import Partida
 from .uno_engine import (
+    VALID_COLORS,
     draw_player_card,
     init_game_state,
     pass_player_turn,
@@ -21,6 +22,11 @@ def _get_game_state(request):
     state = request.session.get(SESSION_KEY)
     if not state or 'discard_pile' not in state or 'player_hand' not in state:
         state = init_game_state()
+        request.session[SESSION_KEY] = state
+        request.session.modified = True
+    elif state.get('current_color') not in VALID_COLORS:
+        top_color = state['discard_pile'][-1].get('color')
+        state['current_color'] = top_color if top_color in VALID_COLORS else 'red'
         request.session[SESSION_KEY] = state
         request.session.modified = True
     return state
@@ -83,13 +89,14 @@ def api_play_card(request):
         body = {}
 
     card_id = body.get('card_id') or request.POST.get('card_id')
+    chosen_color = body.get('chosen_color') or request.POST.get('chosen_color')
     if not card_id:
         stats = Partida.obter_estatisticas()
         payload = serialize_state_for_client(state, stats=stats, ok=False)
         payload['error'] = 'ID da carta não informado.'
         return JsonResponse(payload, status=400)
 
-    ok, msg, events = play_player_card(state, card_id)
+    ok, msg, events = play_player_card(state, card_id, chosen_color=chosen_color)
     _persist_finished_match(state)
     request.session[SESSION_KEY] = state
     request.session.modified = True

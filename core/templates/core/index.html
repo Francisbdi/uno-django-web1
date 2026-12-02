@@ -3,8 +3,9 @@
 <html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>UNO Web 1v1 — Jogador vs Computador | Django N1</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <meta name="theme-color" content="#090d16">
+    <title>UNO Web 1v1 — Jogador vs Computador | Django N2</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800;900&display=swap" rel="stylesheet">
@@ -17,7 +18,7 @@
             <div class="uno-logo-badge">UNO</div>
             <div class="brand-title">
                 <h1>UNO Web — Duelo 1v1</h1>
-                <span>Desenvolvimento Web 1 • Projeto N1 (Django + SQLite)</span>
+                <span>Desenvolvimento Web 1 • Projeto N2 (108 Cartas)</span>
             </div>
         </div>
 
@@ -39,9 +40,9 @@
         </div>
 
         <div class="top-actions">
-            <button type="button" id="sound-toggle-btn" class="btn">🔊 Som: ON</button>
+            <button type="button" id="sound-toggle-btn" class="btn">🔊 Som</button>
             <button type="button" id="rules-btn" class="btn">📖 Regras</button>
-            <button type="button" id="new-game-btn" class="btn btn-primary">🔄 Nova Partida</button>
+            <button type="button" id="new-game-btn" class="btn btn-primary">🔄 Novo Jogo</button>
         </div>
     </header>
 
@@ -60,7 +61,7 @@
                 <div id="bot-hand" class="bot-hand" aria-label="Cartas do Bot"></div>
             </div>
 
-            <!-- Centro da Mesa: Status + Monte de Compra + Descarte -->
+            <!-- Centro da Mesa: Status + Cor Atual + Monte de Compra + Descarte -->
             <div class="center-arena">
                 <div class="status-banner">
                     <span id="turn-badge" class="turn-badge player-turn">SUA VEZ</span>
@@ -68,6 +69,14 @@
                     <button type="button" id="pass-turn-btn" class="btn btn-warning" style="display: none;">
                         ⏭️ Passar Vez
                     </button>
+                </div>
+
+                <!-- Indicador Visual da Cor Ativa da Mesa -->
+                <div id="active-color-indicator" class="active-color-pill color-red" aria-live="polite">
+                    <span class="active-color-dot"></span>
+                    <span class="active-color-label">Cor Atual:</span>
+                    <strong id="active-color-name">Vermelho</strong>
+                    <span id="wild-color-tag" class="wild-chosen-tag" style="display: none;">CORINGA</span>
                 </div>
 
                 <div class="piles-row">
@@ -80,14 +89,14 @@
                             </div>
                             <span id="draw-hint" class="draw-Action-hint">Comprar +1</span>
                         </button>
-                        <span id="deck-count" class="history-meta" style="margin-top: 0.45rem;">85 no monte</span>
+                        <span id="deck-count" class="history-meta" style="margin-top: 0.45rem;">93 no monte</span>
                     </div>
 
                     <!-- Topo do Descarte -->
                     <div class="pile-slot">
                         <span class="pile-label">Topo do Descarte</span>
                         <div id="discard-pile-slot"></div>
-                        <span id="active-card-info" class="history-meta" style="margin-top: 0.45rem; font-weight: 700; color: #f8fafc;">
+                        <span id="active-card-info" class="history-meta active-card-caption">
                             -
                         </span>
                     </div>
@@ -103,8 +112,11 @@
                         <span id="player-card-count" class="card-count-badge">7 cartas</span>
                         <span id="player-uno-badge" class="uno-tag" style="display: none;">🔥 UNO!</span>
                     </div>
-                    <span class="history-meta">
-                        💡 Dica: As cartas com <strong>borda verde brilhante</strong> combinam com a mesa e podem ser jogadas!
+                    <span class="history-meta hand-tip-desktop">
+                        💡 Cartas com <strong>borda verde</strong> (incluindo Coringa e +4) podem ser jogadas!
+                    </span>
+                    <span class="history-meta hand-tip-mobile">
+                        👆 Deslize as cartas para o lado • Toque na carta destacada para jogar
                     </span>
                 </div>
                 <div id="player-hand" class="player-hand-container" aria-label="Suas Cartas"></div>
@@ -156,12 +168,42 @@
         </aside>
     </main>
 
+    <!-- Modal Seletor de Cores (Coringa e Coringa +4) -->
+    <div id="color-picker-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="color-picker-title">
+        <div class="modal-box color-picker-box">
+            <div class="wild-modal-badge" id="color-picker-badge">✦ CORINGA</div>
+            <h3 id="color-picker-title">🎨 Escolha a Nova Cor</h3>
+            <p id="color-picker-desc">Selecione qual cor ficará ativa na mesa:</p>
+            <div class="color-picker-grid">
+                <button type="button" class="color-choice-btn choice-red" data-color="red">
+                    <span class="choice-swatch"></span>
+                    <span>Vermelho</span>
+                </button>
+                <button type="button" class="color-choice-btn choice-blue" data-color="blue">
+                    <span class="choice-swatch"></span>
+                    <span>Azul</span>
+                </button>
+                <button type="button" class="color-choice-btn choice-green" data-color="green">
+                    <span class="choice-swatch"></span>
+                    <span>Verde</span>
+                </button>
+                <button type="button" class="color-choice-btn choice-yellow" data-color="yellow">
+                    <span class="choice-swatch"></span>
+                    <span>Amarelo</span>
+                </button>
+            </div>
+            <button type="button" id="cancel-color-picker-btn" class="btn color-picker-cancel">
+                Cancelar Jogada
+            </button>
+        </div>
+    </div>
+
     <!-- Modal de Fim de Jogo -->
-    <div id="endgame-modal" class="modal-backdrop">
+    <div id="endgame-modal" class="modal-backdrop" role="dialog" aria-modal="true">
         <div class="modal-box">
             <h3 id="endgame-title">🏆 Fim de Jogo!</h3>
             <p id="endgame-desc"></p>
-            <div style="display: flex; justify-content: center; gap: 0.75rem;">
+            <div class="modal-actions-row">
                 <button type="button" id="rematch-btn" class="btn btn-primary">🔄 Jogar Novamente</button>
                 <button type="button" id="close-endgame-btn" class="btn">Ver Mesa</button>
             </div>
@@ -169,20 +211,25 @@
     </div>
 
     <!-- Modal de Regras -->
-    <div id="rules-modal" class="modal-backdrop">
+    <div id="rules-modal" class="modal-backdrop" role="dialog" aria-modal="true">
         <div class="modal-box">
-            <h3>📖 Regras do UNO (1v1)</h3>
+            <h3>📖 Regras do UNO (1v1 — 108 Cartas)</h3>
             <p>Vença o Computador descartando todas as cartas da sua mão primeiro!</p>
             <ul class="rules-list">
-                <li><strong>Distribuição Inicial:</strong> Você e o Bot começam com <strong>7 cartas</strong> cada, e 1 carta numérica abre a pilha de descarte.</li>
-                <li><strong>Como Jogar:</strong> Na sua vez, clique em uma carta da sua mão que combine em <strong>Cor</strong> (Vermelho, Azul, Verde ou Amarelo) ou em <strong>Número/Símbolo</strong> com a carta do topo da mesa.</li>
+                <li><strong>Baralho Oficial (108 Cartas):</strong> 4 cores (Vermelho, Azul, Verde e Amarelo) de 0 a 9, cartas de ação e 8 cartas pretas especiais (4 Coringas e 4 Coringas +4).</li>
+                <li><strong>Distribuição Inicial:</strong> Você e o Bot começam com <strong>7 cartas</strong> cada, e 1 carta numérica colorida abre a pilha de descarte.</li>
+                <li><strong>Como Jogar:</strong> Na sua vez, toque em uma carta que combine com a <strong>Cor Atual</strong> da mesa ou com o <strong>Número/Símbolo</strong> do topo.</li>
                 <li><strong>Cartas de Ação no 1v1:</strong>
                     <br>• <strong>⊘ Pular Vez:</strong> O oponente perde o turno e quem jogou joga novamente.
-                    <br>• <strong>⇄ Inverter:</strong> Em partidas de 2 jogadores, equivale a Pular Vez — você joga de novo!
-                    <br>• <strong>+2 Comprar 2:</strong> O oponente compra 2 cartas imediatamente e perde a vez!
+                    <br>• <strong>⇄ Inverter:</strong> Em partidas 1v1, equivale a Pular Vez — você joga de novo!
+                    <br>• <strong>+2 Comprar 2:</strong> O oponente compra 2 cartas e perde a vez.
                 </li>
-                <li><strong>Monte de Compra:</strong> Se não tiver carta válida, clique no <strong>Monte de Compra</strong> para puxar 1 carta. Se ela servir, você pode jogá-la na hora ou passar a vez.</li>
-                <li><strong>Vitória:</strong> O primeiro a ficar com <strong>0 cartas</strong> vence e a partida é salva automaticamente no banco de dados SQLite!</li>
+                <li><strong>Cartas Especiais Coringa (Pretas):</strong>
+                    <br>• <strong>✦ Coringa:</strong> Pode ser jogado sobre <em>qualquer carta</em> e permite escolher a nova cor ativa da mesa!
+                    <br>• <strong>+4 Coringa +4:</strong> Pode ser jogado sobre <em>qualquer carta</em>, muda a cor ativa da mesa e faz o adversário comprar <strong>4 cartas</strong> e perder a vez!
+                </li>
+                <li><strong>Monte de Compra:</strong> Sem carta válida? Toque no <strong>Monte de Compra</strong> para puxar 1 carta. Se ela servir, jogue na hora ou passe a vez.</li>
+                <li><strong>Vitória:</strong> Quem zerar a mão primeiro vence e a partida é salva automaticamente no banco SQLite!</li>
             </ul>
             <button type="button" id="close-rules-btn" class="btn btn-primary">Entendi, Vamos Jogar!</button>
         </div>
@@ -191,4 +238,3 @@
     <script src="{% static 'core/js/game.js' %}"></script>
 </body>
 </html>
-

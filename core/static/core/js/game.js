@@ -1,11 +1,20 @@
 /**
- * Lógica Frontend do Jogo UNO 1v1 (Jogador vs Computador)
- * Comunica-se com os endpoints JSON do Django e anima as jogadas em tempo real.
+ * Lógica Frontend do Jogo UNO 1v1 (Jogador vs Computador — Baralho Oficial 108 Cartas)
+ * Comunica-se com os endpoints JSON do Django, gerencia o Seletor de Cores para Coringa/+4
+ * e anima as jogadas em tempo real com suporte otimizado para Mobile/APK.
  */
 
 let isAnimating = false;
 let soundEnabled = true;
 let audioCtx = null;
+let pendingWildCard = null;
+
+const COLOR_LABELS_PT = {
+    red: 'Vermelho',
+    blue: 'Azul',
+    green: 'Verde',
+    yellow: 'Amarelo',
+};
 
 function getCookie(name) {
     let cookieValue = null;
@@ -53,6 +62,20 @@ function playSound(type) {
             gain.gain.exponentialRampToValueAtTime(0.01, now + 0.19);
             osc.start(now);
             osc.stop(now + 0.19);
+        } else if (type === 'wild') {
+            const notes = [440, 554.37, 659.25, 880];
+            notes.forEach((freq, idx) => {
+                const o = audioCtx.createOscillator();
+                const g = audioCtx.createGain();
+                o.type = 'triangle';
+                o.connect(g);
+                g.connect(audioCtx.destination);
+                o.frequency.setValueAtTime(freq, now + idx * 0.055);
+                g.gain.setValueAtTime(0.15, now + idx * 0.055);
+                g.gain.exponentialRampToValueAtTime(0.008, now + idx * 0.055 + 0.16);
+                o.start(now + idx * 0.055);
+                o.stop(now + idx * 0.055 + 0.16);
+            });
         } else if (type === 'draw') {
             osc.type = 'sine';
             osc.frequency.setValueAtTime(240, now);
@@ -107,6 +130,13 @@ function createCardElement(card, options = {}) {
     const { interactive = false, animatePop = false } = options;
     const el = document.createElement('div');
     el.className = `uno-card color-${card.color}`;
+
+    if (card.value === 'wild_draw4') {
+        el.classList.add('card-wild-draw4');
+    } else if (card.value === 'wild') {
+        el.classList.add('card-wild');
+    }
+
     if (animatePop) {
         el.classList.add('discard-pop');
     }
@@ -117,12 +147,13 @@ function createCardElement(card, options = {}) {
             el.title = `Jogar ${card.display_name}`;
         } else {
             el.classList.add('not-playable');
-            el.title = `${card.display_name} — Não combina com a cor ou símbolo do topo`;
+            el.title = `${card.display_name} — Não combina com a cor atual ou símbolo do topo`;
         }
         el.addEventListener('click', () => handleCardClick(card, el));
     }
 
-    const subtitleHtml = card.type === 'action'
+    const showSubtitle = card.type === 'action' || card.type === 'wild';
+    const subtitleHtml = showSubtitle
         ? `<span class="uno-card-subtitle">${card.action_title}</span>`
         : '';
 
@@ -146,7 +177,7 @@ function renderBotHand(count) {
     botUnoBadge.style.display = count === 1 ? 'inline-block' : 'none';
 
     botHandEl.innerHTML = '';
-    const maxVisible = Math.min(count, 14);
+    const maxVisible = window.innerWidth <= 430 ? Math.min(count, 10) : Math.min(count, 14);
     for (let i = 0; i < maxVisible; i++) {
         const back = document.createElement('div');
         back.className = 'bot-card-back';
@@ -154,16 +185,37 @@ function renderBotHand(count) {
     }
 }
 
-function renderTopDiscard(topCard, animate = true) {
+function renderActiveColor(activeColor, activeColorName, isWildTop) {
+    const tableArea = document.getElementById('table-area');
+    const indicator = document.getElementById('active-color-indicator');
+    const colorNameEl = document.getElementById('active-color-name');
+    const wildTagEl = document.getElementById('wild-color-tag');
+
+    const safeColor = COLOR_LABELS_PT[activeColor] ? activeColor : 'red';
+    const safeName = activeColorName || COLOR_LABELS_PT[safeColor];
+
+    tableArea.setAttribute('data-active-color', safeColor);
+    indicator.className = `active-color-pill color-${safeColor}${isWildTop ? ' is-wild-top' : ''}`;
+    colorNameEl.textContent = safeName;
+    wildTagEl.style.display = isWildTop ? 'inline-block' : 'none';
+}
+
+function renderTopDiscard(topCard, activeColor, activeColorName, animate = true) {
     const slot = document.getElementById('discard-pile-slot');
     const activeInfo = document.getElementById('active-card-info');
-    const tableArea = document.getElementById('table-area');
 
     slot.innerHTML = '';
     if (topCard) {
         slot.appendChild(createCardElement(topCard, { interactive: false, animatePop: animate }));
-        activeInfo.textContent = `${topCard.display_name}`;
-        tableArea.setAttribute('data-active-color', topCard.color);
+        const isWildTop = topCard.type === 'wild' || topCard.color === 'wild';
+        const resolvedColor = activeColor || (isWildTop ? 'red' : topCard.color);
+        const resolvedColorName = activeColorName || COLOR_LABELS_PT[resolvedColor] || '';
+
+        activeInfo.textContent = isWildTop
+            ? `${topCard.display_name} → ${resolvedColorName}`
+            : `${topCard.display_name}`;
+
+        renderActiveColor(resolvedColor, resolvedColorName, isWildTop);
     }
 }
 
@@ -241,7 +293,7 @@ function renderLog(logEntries) {
 
 function renderFullState(data, animateDiscard = false) {
     renderBotHand(data.bot_card_count);
-    renderTopDiscard(data.top_card, animateDiscard);
+    renderTopDiscard(data.top_card, data.current_color, data.current_color_name, animateDiscard);
     renderPlayerHand(data.player_hand, !isAnimating && data.status === 'playing' && data.turn === 'player');
 
     document.getElementById('deck-count').textContent = `${data.deck_count} no monte`;
@@ -270,7 +322,7 @@ function renderFullState(data, animateDiscard = false) {
 
     if (canDraw && !data.has_playable_card) {
         drawBtn.classList.add('suggest-draw');
-        drawHint.textContent = 'Sem jogada! Comprar +1';
+        drawHint.textContent = 'Sem jogada! +1';
     } else {
         drawBtn.classList.remove('suggest-draw');
         drawHint.textContent = 'Comprar +1';
@@ -316,7 +368,9 @@ async function playEventsSequence(data) {
             await sleep(550);
         }
 
-        if (ev.action === 'play_action' || ev.action === 'play_draw2') {
+        if (ev.action === 'play_wild' || ev.action === 'play_wild_draw4') {
+            playSound('wild');
+        } else if (ev.action === 'play_action' || ev.action === 'play_draw2') {
             playSound('action');
         } else if (ev.action === 'draw' || ev.action === 'draw_pass' || ev.action === 'draw_playable') {
             playSound('draw');
@@ -325,7 +379,7 @@ async function playEventsSequence(data) {
         }
 
         renderBotHand(ev.bot_card_count);
-        renderTopDiscard(ev.top_card, true);
+        renderTopDiscard(ev.top_card, ev.current_color, ev.current_color_name, true);
         if (ev.player_hand_snapshot) {
             renderPlayerHand(ev.player_hand_snapshot, false);
         }
@@ -334,7 +388,7 @@ async function playEventsSequence(data) {
         statusMsg.textContent = ev.description;
 
         if (i < events.length - 1) {
-            await sleep(650);
+            await sleep(680);
         }
     }
 
@@ -342,28 +396,47 @@ async function playEventsSequence(data) {
     renderFullState(data, false);
 }
 
-async function handleCardClick(card, cardElement) {
-    if (isAnimating) return;
+/* ================= MODAL SELETOR DE CORES (CORINGA / +4) ================= */
+function openColorPickerModal(card) {
+    pendingWildCard = card;
+    const modal = document.getElementById('color-picker-modal');
+    const badge = document.getElementById('color-picker-badge');
+    const title = document.getElementById('color-picker-title');
+    const desc = document.getElementById('color-picker-desc');
 
-    if (!card.playable) {
-        playSound('invalid');
-        cardElement.classList.remove('shake-card');
-        void cardElement.offsetWidth;
-        cardElement.classList.add('shake-card');
-        document.getElementById('status-message').textContent =
-            `⚠️ ${card.display_name} não combina com a cor ou símbolo do topo da mesa!`;
-        return;
+    if (card.value === 'wild_draw4') {
+        badge.textContent = '+4 CORINGA +4';
+        title.textContent = '💥 Escolha a Nova Cor (+4)';
+        desc.textContent = 'O Bot comprará 4 cartas e perderá a vez! Qual será a nova cor ativa da mesa?';
+    } else {
+        badge.textContent = '✦ CORINGA';
+        title.textContent = '🎨 Escolha a Nova Cor';
+        desc.textContent = 'Selecione qual cor ficará ativa na mesa para a próxima jogada:';
     }
 
+    modal.classList.add('active');
+}
+
+function closeColorPickerModal() {
+    pendingWildCard = null;
+    document.getElementById('color-picker-modal').classList.remove('active');
+}
+
+async function submitPlayCard(cardId, chosenColor = null) {
     try {
         isAnimating = true;
+        const payloadBody = { card_id: cardId };
+        if (chosenColor) {
+            payloadBody.chosen_color = chosenColor;
+        }
+
         const response = await fetch('/api/play-card/', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
                 'X-CSRFToken': getCookie('csrftoken'),
             },
-            body: JSON.stringify({ card_id: card.id }),
+            body: JSON.stringify(payloadBody),
         });
         const data = await response.json();
         isAnimating = false;
@@ -379,6 +452,28 @@ async function handleCardClick(card, cardElement) {
         isAnimating = false;
         console.error('Erro ao jogar carta:', err);
     }
+}
+
+async function handleCardClick(card, cardElement) {
+    if (isAnimating) return;
+
+    if (!card.playable) {
+        playSound('invalid');
+        cardElement.classList.remove('shake-card');
+        void cardElement.offsetWidth;
+        cardElement.classList.add('shake-card');
+        document.getElementById('status-message').textContent =
+            `⚠️ ${card.display_name} não combina com a cor atual ou símbolo do topo da mesa!`;
+        return;
+    }
+
+    // Se for Coringa ou Coringa +4, abre o modal para o jogador escolher a nova cor
+    if (card.type === 'wild' || card.color === 'wild') {
+        openColorPickerModal(card);
+        return;
+    }
+
+    await submitPlayCard(card.id);
 }
 
 async function handleDrawCard() {
@@ -431,6 +526,7 @@ async function handlePassTurn() {
 
 async function startNewGame() {
     if (isAnimating) return;
+    closeColorPickerModal();
     closeEndGameModal();
     try {
         const response = await fetch('/api/new-game/', {
@@ -498,7 +594,7 @@ function toggleRulesModal(show) {
 function toggleSound() {
     soundEnabled = !soundEnabled;
     const btn = document.getElementById('sound-toggle-btn');
-    btn.textContent = soundEnabled ? '🔊 Som: ON' : '🔇 Som: OFF';
+    btn.textContent = soundEnabled ? '🔊 Som' : '🔇 Mudo';
 }
 
 document.addEventListener('DOMContentLoaded', async () => {
@@ -512,6 +608,30 @@ document.addEventListener('DOMContentLoaded', async () => {
     document.getElementById('close-endgame-btn').addEventListener('click', closeEndGameModal);
     document.getElementById('sound-toggle-btn').addEventListener('click', toggleSound);
 
+    // Eventos do Modal Seletor de Cores (Coringa / Coringa +4)
+    document.getElementById('cancel-color-picker-btn').addEventListener('click', closeColorPickerModal);
+    document.querySelectorAll('.color-choice-btn').forEach((btn) => {
+        btn.addEventListener('click', async () => {
+            if (!pendingWildCard || isAnimating) return;
+            const chosenColor = btn.getAttribute('data-color');
+            const cardId = pendingWildCard.id;
+            closeColorPickerModal();
+            await submitPlayCard(cardId, chosenColor);
+        });
+    });
+
+    // Permite fechar modais tocando no fundo escuro
+    document.getElementById('color-picker-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'color-picker-modal') {
+            closeColorPickerModal();
+        }
+    });
+    document.getElementById('rules-modal').addEventListener('click', (e) => {
+        if (e.target.id === 'rules-modal') {
+            toggleRulesModal(false);
+        }
+    });
+
     try {
         const res = await fetch('/api/state/');
         const data = await res.json();
@@ -520,4 +640,3 @@ document.addEventListener('DOMContentLoaded', async () => {
         console.error('Erro ao carregar estado inicial:', err);
     }
 });
-

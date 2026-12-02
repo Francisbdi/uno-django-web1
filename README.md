@@ -1,25 +1,29 @@
 # 🃏 UNO Web 1v1 (Jogador vs Computador) — Django
 
-Projeto desenvolvido para a avaliação **N1** da disciplina de **Desenvolvimento Web 1** (Sistemas de Informação).  
+Projeto desenvolvido para as avaliações **N1 e N2** da disciplina de **Desenvolvimento Web 1** (Sistemas de Informação), preparado para deploy em produção (Render) e empacotamento mobile (APK Android).  
 Trata-se de uma implementação web completa e responsiva do clássico jogo de cartas **UNO** no modo **1 contra 1 (Jogador vs IA do Computador)**, construída com **Python**, **Django**, **SQLite** e **JavaScript (ES6+)**.
 
 ---
 
 ## 🎯 Funcionalidades e Regras Implementadas
 
-- **Baralho Clássico de 100 Cartas Coloridas:**
+- **Baralho Oficial Completo de 108 Cartas:**
   - 4 cores oficiais: **Vermelho**, **Azul**, **Verde** e **Amarelo**.
   - Cartas numéricas de `0` a `9`.
-  - Cartas de ação especiais:
+  - Cartas de ação coloridas:
     - **⊘ Pular Vez (`skip`):** O adversário perde o turno e quem jogou joga novamente.
     - **⇄ Inverter (`reverse`):** Em duelos de 2 jogadores (1v1), equivale a pular a vez do oponente, devolvendo o turno para quem descartou.
     - **+2 Comprar 2 (`draw2`):** O adversário compra 2 cartas imediatamente e perde a vez.
+  - Cartas Especiais Pretas (N2):
+    - **✦ Coringa (`wild` — 4 cartas):** Pode ser jogado sobre qualquer carta e permite escolher a nova cor ativa da mesa.
+    - **+4 Coringa +4 (`wild_draw4` — 4 cartas):** Pode ser jogado sobre qualquer carta, altera a cor ativa da mesa e faz o adversário comprar 4 cartas e perder a vez.
 - **Mecânica Oficial de Jogo:**
-  - Distribuição inicial de **7 cartas** para o Jogador e **7 cartas** para o Bot, além de **1 carta numérica** inicial no topo do descarte.
-  - Validação no servidor (Backend) garantindo que apenas cartas da mesma **cor** ou mesmo **número/símbolo** possam ser descartadas.
-  - Destaque visual automático nas cartas da mão do jogador que são válidas no turno atual.
+  - Distribuição inicial de **7 cartas** para o Jogador e **7 cartas** para o Bot, além de **1 carta numérica colorida** inicial no topo do descarte (nunca Coringa ou +4).
+  - Validação no servidor (Backend) garantindo que apenas cartas compatíveis com a **cor ativa**, **número/símbolo** ou cartas **Coringa/+4** possam ser descartadas.
+  - Modal Seletor de Cores responsivo ao jogar **Coringa** ou **+4**, além de indicador visual da **Cor Atual** na mesa.
+  - Interface **Mobile-First** otimizada para smartphones (360px–430px) com rolagem horizontal suave na mão do jogador.
   - **Monte de Compra inteligente:** caso não possua jogada válida, o jogador clica no monte para comprar 1 carta (com reembaralhamento automático do descarte caso o monte se esgote).
-  - **IA Estratégica do Bot:** o computador prioriza cartas de ação quando o jogador está próximo de vencer, encadeia combos e escolhe a cor predominante em sua mão.
+  - **IA Estratégica do Bot:** utiliza Coringa e +4 de forma inteligente, escolhendo automaticamente a cor predominante em sua mão (ou aleatória se só possuir coringas) e exibindo a escolha no log da partida.
 - **Persistência em Banco de Dados (SQLite):**
   - Registro automático de todas as partidas concluídas através do model `Partida` (`data_hora`, `vencedor`, `turnos` e `cartas_restantes_perdedor`).
   - Painel lateral em tempo real com **Placar Geral acumulado**, taxa de vitórias (%) e histórico detalhado das últimas partidas.
