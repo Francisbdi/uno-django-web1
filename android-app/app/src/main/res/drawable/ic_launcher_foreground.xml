@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Elipse vermelha inclinada clássica do UNO com borda branca -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-24">
+        <path
+            android:fillColor="#E52521"
+            android:pathData="M24,54 a30,20 0 1,0 60,0 a30,20 0 1,0 -60,0 Z"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="3.5" />
+    </group>
+
+    <!-- Sombra preta das letras UNO -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-10"
+        android:translateX="1.8"
+        android:translateY="1.8">
+        <path
+            android:pathData="M34,46 L34,57 C34,60.5 36.2,62 39,62 C41.8,62 44,60.5 44,57 L44,46"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.2" />
+        <path
+            android:pathData="M49,62 L49,46 L59,62 L59,46"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.2" />
+        <path
+            android:pathData="M69,46 C66,46 64,48.5 64,54 C64,59.5 66,62 69,62 C72,62 74,59.5 74,54 C74,48.5 72,46 69,46 Z"
+            android:strokeColor="#000000"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="5.2" />
+    </group>
+
+    <!-- Letras UNO em amarelo vibrante -->
+    <group
+        android:pivotX="54"
+        android:pivotY="54"
+        android:rotation="-10">
+        <path
+            android:pathData="M34,46 L34,57 C34,60.5 36.2,62 39,62 C41.8,62 44,60.5 44,57 L44,46"
+            android:strokeColor="#F5B700"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.2" />
+        <path
+            android:pathData="M49,62 L49,46 L59,62 L59,46"
+            android:strokeColor="#F5B700"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.2" />
+        <path
+            android:pathData="M69,46 C66,46 64,48.5 64,54 C64,59.5 66,62 69,62 C72,62 74,59.5 74,54 C74,48.5 72,46 69,46 Z"
+            android:strokeColor="#F5B700"
+            android:strokeLineCap="round"
+            android:strokeLineJoin="round"
+            android:strokeWidth="4.2" />
+    </group>
+</vector>

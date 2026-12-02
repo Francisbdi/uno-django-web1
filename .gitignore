@@ -33,3 +33,10 @@ Thumbs.db
 .env
 .env.*
 
+# Build temporário do projeto Android (APK)
+android-app/.gradle/
+android-app/build/
+android-app/app/build/
+android-app/local.properties
+
+

@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">UNO 1v1</string>
+    <string name="loading_title">Carregando UNO 1v1...</string>
+    <string name="loading_subtitle">Aguarde o servidor iniciar</string>
+    <string name="error_title">Sem conexão com o servidor</string>
+    <string name="error_message">Não foi possível carregar o jogo UNO 1v1. Verifique sua conexão com a internet ou aguarde alguns segundos enquanto o servidor inicia.</string>
+    <string name="retry_button">Tentar novamente</string>
+</resources>

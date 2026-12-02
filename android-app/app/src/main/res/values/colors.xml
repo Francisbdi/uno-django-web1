@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="uno_bg_dark">#090D16</color>
+    <color name="uno_surface_dark">#0F172A</color>
+    <color name="uno_red">#E52521</color>
+    <color name="uno_red_dark">#B71C1C</color>
+    <color name="uno_blue">#0072CE</color>
+    <color name="uno_green">#2E9E35</color>
+    <color name="uno_yellow">#F5B700</color>
+    <color name="uno_text_main">#F8FAFC</color>
+    <color name="uno_text_muted">#94A3B8</color>
+</resources>
